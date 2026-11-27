@@ -42,50 +42,11 @@ class ProviderProfile:
 
 BUILTIN_PROFILES: list[ProviderProfile] = [
     ProviderProfile(
-        id="groq",
-        label="Groq",
-        base_url="https://api.groq.com/openai/v1",
-        default_model="groq/compound-mini",
-        models=["groq/compound-mini"],
-    ),
-    ProviderProfile(
-        id="openai",
-        label="OpenAI",
-        base_url="https://api.openai.com/v1",
-        default_model="gpt-4o-mini",
-        models=["gpt-4o-mini", "gpt-4o"],
-    ),
-    ProviderProfile(
-        id="anthropic",
-        label="Anthropic",
-        base_url="https://api.anthropic.com/v1",
-        default_model="claude-haiku-4-5-20251001",
-        models=["claude-haiku-4-5-20251001", "claude-sonnet-5", "claude-opus-5"],
-    ),
-    ProviderProfile(
-        id="openrouter",
-        label="OpenRouter",
-        base_url="https://openrouter.ai/api/v1",
-        default_model="meta-llama/llama-3.3-70b-instruct",
-    ),
-    ProviderProfile(
-        id="together",
-        label="Together AI",
-        base_url="https://api.together.xyz/v1",
-        default_model="meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
-    ),
-    ProviderProfile(
-        id="cerebras",
-        label="Cerebras",
-        base_url="https://api.cerebras.ai/v1",
-        default_model="llama-3.3-70b",
-    ),
-    ProviderProfile(
-        id="google",
-        label="Google",
-        base_url="https://generativelanguage.googleapis.com/v1beta/interactions",
-        default_model="gemini-2.5-flash",
-        models=["gemini-2.5-flash", "gemini-3.5-flash", "gemini-3.8-flash"],
+        id="opencode-go",
+        label="OpenCode Go",
+        base_url="https://opencode.ai/inference/openai/v1/chat/completions",
+        default_model="claude-haiku-5-5",
+        models=["claude-haiku-5-5", "deepseek-v4.1-flash-free", "big-pickle"],
     ),
 ]
 

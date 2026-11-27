@@ -22,9 +22,9 @@ fallthrough = true
 # Comma-separated origin allowlist for CORS. "*" allows any origin.
 ALLOWED_ORIGINS = "*"
 # Profile used when a caller does not name one (see worker/providers.py).
-DEFAULT_PROVIDER = "anthropic"
+DEFAULT_PROVIDER = "opencode-go"
 # Vault context gateways read provider keys from (KEY_<PROVIDER>).
-VAULT_CONTEXT = "yuktiai"
+VAULT_CONTEXT = "marga"
 # Extra provider profiles beyond the built-ins: JSON array of
 # { id, label, baseUrl, defaultModel, models? }. Keys still read as KEY_<ID>.
 EXTRA_PROVIDERS = "[]"
