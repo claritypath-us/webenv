@@ -5,7 +5,7 @@ Fast secret retrieval for homelab, finance, and commerce projects.
 ## Setup
 
 ```bash
-export VAULT_URL="https://worker-env-vault.<your>.workers.dev"
+export VAULT_URL="https://webenv.<your>.workers.dev"
 export VAULT_TOKEN="<your-bearer-token>"
 ```
 
