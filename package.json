@@ -1,8 +1,8 @@
 {
-  "name": "worker-env",
+  "name": "webenv",
   "version": "1.0.0",
   "private": true,
-  "description": "CSV-based secret vault on Cloudflare Workers",
+  "description": "Provider-agnostic online secret vault on Cloudflare Workers",
   "scripts": {
     "deploy": "wrangler deploy",
     "dev": "wrangler dev"

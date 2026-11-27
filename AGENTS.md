@@ -1,6 +1,6 @@
-# worker-env
+# webenv
 
-Ultra-lightweight CSV-based secret distribution on Cloudflare Workers (Python).
+Provider-agnostic secret distribution on Cloudflare Workers (Python).
 Read-only vault optimized for simplicity: edit CSV files, deploy via `wrangler`,
 serve secrets programmatically. No KV, no database, no writes.
 
@@ -14,8 +14,8 @@ serve secrets programmatically. No KV, no database, no writes.
   bundling `node_modules` from inside `worker/` would blow the 3MB free-tier
   bundle limit.
 - `worker/index.py` — Cloudflare Python Worker (`class Default(WorkerEntrypoint)`).
-  Loads CSV files from the VFS via `Path(__file__).parent / "secrets"`,
-  serves the HTTP API with bearer token auth.
+  Loads context CSV files and direct Worker secrets, serving only the
+  authenticated vault API.
 - `worker/secrets/` — CSV files organized by context (git-ignored except
   `.gitkeep`). Rules globs resolve relative to the entry file's directory, so
   CSVs MUST live here, not at the repo root.
@@ -46,9 +46,8 @@ npm run deploy                                 # deploy to Cloudflare (repo root
 - **Context naming**: name a context after its app — the repo/product name,
   lowercase and joined (e.g., `yuktiAI` → `yuktiai.secrets.csv`). Callers pass
   that name as the context on every request.
-- **Default fallback**: `GET /secrets/{context}/{key}` serves the default
-  (`secrets.csv`) value when the named context omits the key; a named-context
-  value always wins when both define it.
+- **Context access**: callers must provide the context; default fallback is not
+  implicit, preventing accidental cross-context credential sharing.
 - **CSV format**: `key,value,label,update_count,updated_at` (no context column).
 - **Storage**: CSVs in `worker/secrets/`. The default context is cached at cold
   start; each named context is cached on first access. Production needs redeploy
@@ -59,9 +58,9 @@ npm run deploy                                 # deploy to Cloudflare (repo root
   set via `npx wrangler secret put VAULT_BEARER_TOKEN`; local token via
   `.dev.vars` at the repo root (git-ignored). Vault fails closed (401) while
   the token is unset.
-- **Routes**: `GET /health` (unauthenticated), `GET /secrets[?context=...]`,
-  `GET /secrets/{context}/{key}` (falls back to the default context),
-  `GET /secrets/{key}` (default context).
+- **Routes**: `GET /health` (unauthenticated), `GET /v1/secrets/{context}`,
+  `GET /v1/secrets/{context}/{key}`. Legacy `/secrets/...` paths remain
+  accepted for clients during migration.
 - **Telemetry**: Cloudflare-native observability (no custom KV analytics).
 - **Secrets storage**: Actual secrets in `~/docker/stack/secrets/`, never
   commit. All `worker/secrets/*.csv` are git-ignored (`.gitkeep` tracked).

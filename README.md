@@ -1,14 +1,14 @@
-# worker-env
+# webenv
 
-Ultra-lightweight CSV-based secret distribution on Cloudflare Workers free tier.
+Ultra-lightweight, provider-agnostic secret distribution on Cloudflare Workers.
 Deploy secrets via `wrangler deploy` with zero infrastructure overhead.
 
 ## Features
 
 - **CSV-based storage**: Edit `worker/secrets/*.csv` files locally, deploy instantly
-- **Context isolation**: Separate contexts per app (homelab, finance, yuktiai, …), each overlaying the shared default context
+- **Context isolation**: Separate contexts per app (homelab, finance, marga, …)
 - **Bearer token auth**: Simple API authentication for the vault routes
-- **LLM gateway**: `/v1/chat/completions` proxy + link verifier, keys held server-side
+- **Provider agnostic**: no LLM, routing, or application-specific behavior
 - **Read-only distribution**: Update via CSV edit + redeploy (no database writes)
 - **Zero infrastructure**: Cloudflare Workers free tier (100K requests/day)
 - **Python library**: Import and use in your applications
@@ -39,10 +39,10 @@ Single-layer design: ~230 lines of Python, no KV, no database, Cloudflare-native
 
 ```bash
 # Add to a project
-uv add worker-env
+uv add webenv
 
 # Or install globally for the vault CLI
-uv tool install worker-env
+uv tool install webenv
 ```
 
 ## Quick Start - Python Library

@@ -1,4 +1,4 @@
-name = "worker-env-vault"
+name = "webenv"
 main = "worker/index.py"
 compatibility_date = "2025-11-02"
 compatibility_flags = ["python_workers"]
@@ -16,18 +16,12 @@ fallthrough = true
 # Local dev:   echo "VAULT_BEARER_TOKEN=<token>" > .dev.vars
 # The vault fails closed (every request returns 401) while the token is unset.
 
-# Non-secret gateway configuration. Provider API keys are NEVER set here — they
-# live in Worker secrets (preferred) or the CSV vaults below.
+# Non-secret vault configuration.
 [vars]
 # Comma-separated origin allowlist for CORS. "*" allows any origin.
 ALLOWED_ORIGINS = "*"
-# Profile used when a caller does not name one (see worker/providers.py).
-DEFAULT_PROVIDER = "opencode-go"
-# Vault context gateways read provider keys from (KEY_<PROVIDER>).
-VAULT_CONTEXT = "marga"
-# Extra provider profiles beyond the built-ins: JSON array of
-# { id, label, baseUrl, defaultModel, models? }. Keys still read as KEY_<ID>.
-EXTRA_PROVIDERS = "[]"
+# Optional comma-separated contexts permitted by a token. "*" permits all.
+VAULT_ALLOWED_CONTEXTS = "*"
 
 [observability]
 enabled = true

@@ -1,5 +1,5 @@
 [project]
-name = "worker-env"
+name = "webenv"
 version = "0.1.0"
 description = "Minimal secret vault on Cloudflare Workers with Python client and CLI"
 readme = "README.md"
