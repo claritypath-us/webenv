@@ -1,4 +1,4 @@
-"""worker-env: Minimal secret vault on Cloudflare Workers.
+"""webenv: Minimal secret vault on Cloudflare Workers.
 
 This package provides a Python client and CLI for reading secrets from a
 CSV-backed Cloudflare Worker vault with context isolation and bearer token
@@ -9,7 +9,7 @@ Example:
     >>> from worker_env import SecretClient
     >>>
     >>> client = SecretClient(
-    ...     base_url="https://vault.example.workers.dev",
+    ...     base_url="https://webenv.example.workers.dev",
     ...     token="your-bearer-token",
     ... )
     >>>
@@ -17,10 +17,10 @@ Example:
     >>> secret = client.get("homelab", "github-token")
     >>> print(secret.value)
     >>>
-    >>> # List all secrets in a context
-    >>> secrets = client.list("homelab")
-    >>> for s in secrets:
-    ...     print(f"{s.context}/{s.key}")
+    >>> # List key names in a context (values are never listed)
+    >>> listing = client.list("homelab")
+    >>> for key in listing.keys:
+    ...     print(f"{listing.context}/{key}")
 """
 
 from importlib.metadata import PackageNotFoundError, version
@@ -30,7 +30,7 @@ from worker_env.errors import AuthenticationError, SecretNotFoundError, VaultErr
 from worker_env.models import Secret, SecretList
 
 try:
-    __version__ = version("worker-env")
+    __version__ = version("webenv")
 except PackageNotFoundError:
     __version__ = "0.1.0"
 

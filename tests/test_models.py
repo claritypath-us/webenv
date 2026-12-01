@@ -61,24 +61,35 @@ def test_secret_model_negative_update_count_rejected():
 
 
 def test_secret_list_model():
-    """Test SecretList envelope model."""
-    secrets = [
-        Secret(
-            context="homelab",
-            key="key1",
-            value="value1",
-            updated_at="2024-01-01T00:00:00Z",
-        ),
-        Secret(
-            context="finance",
-            key="key2",
-            value="value2",
-            updated_at="2024-01-01T00:00:00Z",
-        ),
-    ]
-    secret_list = SecretList(secrets=secrets, count=2)
-    assert len(secret_list.secrets) == 2
+    """Test SecretList envelope model (v2: keys only, no values)."""
+    secret_list = SecretList(context="homelab", keys=["key1", "key2"], count=2)
+    assert secret_list.context == "homelab"
+    assert secret_list.keys == ["key1", "key2"]
     assert secret_list.count == 2
+
+
+def test_secret_list_model_empty_context():
+    """Test that an unknown/empty context yields an empty listing."""
+    secret_list = SecretList(context="missing", keys=[], count=0)
+    assert secret_list.keys == []
+    assert secret_list.count == 0
+
+
+def test_secret_list_model_negative_count_rejected():
+    """Test that a negative count is rejected."""
+    with pytest.raises(ValidationError):
+        SecretList(context="homelab", keys=[], count=-1)
+
+
+def test_secret_list_model_extra_fields_forbidden():
+    """Test that legacy value-bearing fields are rejected."""
+    with pytest.raises(ValidationError):
+        SecretList(
+            context="homelab",
+            keys=["key1"],
+            count=1,
+            secrets=[],  # type: ignore
+        )
 
 
 def test_secret_model_extra_fields_forbidden():

@@ -27,14 +27,19 @@ class Secret(BaseModel):
 
 
 class SecretList(BaseModel):
-    """Response envelope for list operations.
+    """Response envelope for a context listing (v2 API).
+
+    Listings expose key names only, never values or metadata. Fetch an
+    individual key with ``SecretClient.get()`` to read its value.
 
     Attributes:
-        secrets: List of secrets matching the query.
-        count: Total number of secrets returned.
+        context: Context that was listed (e.g., "homelab", "default").
+        keys: Sorted secret key names present in the context.
+        count: Number of keys returned.
     """
 
     model_config = ConfigDict(extra="forbid")
 
-    secrets: list[Secret]
-    count: int
+    context: str
+    keys: list[str]
+    count: int = Field(ge=0)

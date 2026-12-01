@@ -1,4 +1,4 @@
-# worker-env Vault Cheat Sheet
+# webenv Vault Cheat Sheet
 
 Fast secret retrieval for homelab, finance, and commerce projects.
 
@@ -13,8 +13,8 @@ export VAULT_TOKEN="<your-bearer-token>"
 
 ```bash
 vault get <context>/<key>    # Retrieve secret from a context (prints value)
-vault get <key>              # Retrieve secret from default context
-vault list [context]         # List secrets (all, or filtered by context)
+vault get <key>              # Retrieve secret from the 'default' context
+vault list [context]         # List key names in a context (default: 'default')
 vault gentoken               # Generate new bearer token
 ```
 
@@ -26,7 +26,10 @@ and redeploy instead.
 - `homelab` - Personal infrastructure (databases, services)
 - `finance` - Financial credentials (Stripe, Plaid)
 - `commerce` - Storefront credentials (Shopify, email)
-- default - `worker/secrets/secrets.csv` (no context needed)
+- default - `worker/secrets/secrets.csv` (explicit `default` context)
+
+Contexts are explicit in the v2 API: there is no implicit fallback from a
+named context to `default`. Listings expose key names only, never values.
 
 ## CSV Management
 
@@ -75,7 +78,7 @@ def get_secret(context: str, key: str) -> str:
 
 # Direct HTTP (faster)
 response = httpx.get(
-    f"{os.environ['VAULT_URL']}/secrets/homelab/github-token",
+    f"{os.environ['VAULT_URL']}/v1/secrets/homelab/github-token",
     headers={"Authorization": f"Bearer {os.environ['VAULT_TOKEN']}"}
 )
 secret_value = response.json()["value"]
@@ -98,7 +101,7 @@ const secret = await $`vault get homelab/api-key`.text();
 
 // Direct HTTP (faster)
 const response = await fetch(
-  `${process.env.VAULT_URL}/secrets/homelab/github-token`,
+  `${process.env.VAULT_URL}/v1/secrets/homelab/github-token`,
   { headers: { Authorization: `Bearer ${process.env.VAULT_TOKEN}` } }
 );
 const { value } = await response.json();
@@ -108,15 +111,15 @@ const { value } = await response.json();
 
 ```bash
 # GET secret from a context
-curl $VAULT_URL/secrets/homelab/github-token \
+curl $VAULT_URL/v1/secrets/homelab/github-token \
   -H "Authorization: Bearer $VAULT_TOKEN"
 
-# GET secret from default context
-curl $VAULT_URL/secrets/example-key \
+# GET secret from the default context (explicit)
+curl $VAULT_URL/v1/secrets/default/example-key \
   -H "Authorization: Bearer $VAULT_TOKEN"
 
-# LIST secrets (filter by context)
-curl "$VAULT_URL/secrets?context=homelab" \
+# LIST key names in a context (no values)
+curl "$VAULT_URL/v1/secrets/homelab" \
   -H "Authorization: Bearer $VAULT_TOKEN"
 
 # Health check (no auth)
@@ -143,7 +146,7 @@ npm run deploy       # bundles Worker + worker/secrets/ CSVs
 ## Troubleshooting
 
 ```bash
-vault list                    # Test connectivity
+vault list                    # Test connectivity (lists 'default' keys)
 echo $VAULT_URL $VAULT_TOKEN  # Verify env vars set
 vault list homelab            # Check context exists and has secrets
 ```

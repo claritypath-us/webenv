@@ -25,15 +25,15 @@ with SecretClient(
     secret = client.get(None, "example-key")
     print(f"Default context secret: {secret.value}")
 
-    # List all secrets in a context
-    secrets = client.list("homelab")
-    print(f"\nFound {len(secrets)} secrets in 'homelab' context:")
-    for s in secrets:
-        print(f"  - {s.context}/{s.key}: {s.label} (updated: {s.updated_at})")
+    # List key names in a context (values are never listed)
+    listing = client.list("homelab")
+    print(f"\nFound {listing.count} secrets in 'homelab' context:")
+    for key in listing.keys:
+        print(f"  - {listing.context}/{key}")
 
-    # List all secrets across all contexts
-    all_secrets = client.list()
-    print(f"\nTotal secrets: {len(all_secrets)}")
+    # The default context is explicit too: client.list() lists 'default'
+    default_listing = client.list()
+    print(f"\nDefault context keys: {default_listing.keys}")
 
 # To add, edit, or delete a secret, modify the CSV files in worker/secrets/ and
 # redeploy from the repo root: npm run deploy

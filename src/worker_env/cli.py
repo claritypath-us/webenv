@@ -1,4 +1,4 @@
-"""Command-line tool for managing the worker-env secret vault."""
+"""Command-line tool for the webenv secret vault (v2 API)."""
 
 import argparse
 import base64
@@ -7,18 +7,19 @@ import os
 import sys
 from collections.abc import Sequence
 
-import httpx
+from worker_env.client import SecretClient
+from worker_env.errors import VaultError
 
 
 def _build_parser() -> argparse.ArgumentParser:
     """Build the argument parser for the vault CLI.
 
     Returns:
-        The configured parser with secret management subcommands.
+        The configured parser with secret retrieval subcommands.
     """
     parser = argparse.ArgumentParser(
         prog="vault",
-        description="Manage secrets in the Cloudflare Worker vault",
+        description="Read secrets from the webenv Cloudflare Worker vault",
     )
     parser.add_argument(
         "--url",
@@ -35,11 +36,18 @@ def _build_parser() -> argparse.ArgumentParser:
 
     # get <context>/<key> or <key>
     get_cmd = subparsers.add_parser("get", help="Retrieve a secret")
-    get_cmd.add_argument("path", help="Secret path (context/key or just key for default)")
+    get_cmd.add_argument(
+        "path",
+        help="Secret path (context/key, or just key for the default context)",
+    )
 
     # list [context]
-    list_cmd = subparsers.add_parser("list", help="List secrets")
-    list_cmd.add_argument("context", nargs="?", help="Optional context filter")
+    list_cmd = subparsers.add_parser("list", help="List key names in a context")
+    list_cmd.add_argument(
+        "context",
+        nargs="?",
+        help="Context to list (default: 'default')",
+    )
 
     # gentoken
     subparsers.add_parser("gentoken", help="Generate a random bearer token")
@@ -54,7 +62,7 @@ def _parse_path(path: str) -> tuple[str | None, str]:
         path: Path in format "context/key" or just "key" (for default context).
 
     Returns:
-        Tuple of (context, key). Context is None if only key is provided.
+        Tuple of (context, key). Context is None if only a key is provided.
 
     Raises:
         SystemExit: If the path format is invalid.
@@ -63,14 +71,27 @@ def _parse_path(path: str) -> tuple[str | None, str]:
     if len(parts) == 1:
         # Just a key, use default context
         return None, parts[0]
-    if len(parts) == 2:
+    if len(parts) == 2 and parts[0] and parts[1]:
         # context/key format
         return parts[0], parts[1]
     raise SystemExit(f"Invalid path '{path}': expected 'context/key' or 'key'")
 
 
+def _make_client(url: str, token: str) -> SecretClient:
+    """Create the vault client used by CLI subcommands.
+
+    Args:
+        url: Vault base URL.
+        token: Bearer token for authentication.
+
+    Returns:
+        A configured SecretClient.
+    """
+    return SecretClient(base_url=url, token=token)
+
+
 def _run_get(url: str, token: str, path: str) -> int:
-    """Retrieve and print a secret.
+    """Retrieve and print a secret value.
 
     Args:
         url: Vault base URL.
@@ -82,76 +103,41 @@ def _run_get(url: str, token: str, path: str) -> int:
     """
     context, key = _parse_path(path)
     try:
-        endpoint = f"{url}/secrets/{context}/{key}" if context else f"{url}/secrets/{key}"
-
-        response = httpx.get(
-            endpoint,
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=10.0,
-        )
-        response.raise_for_status()
-        secret = response.json()
-        print(secret["value"])
-        return 0
-    except httpx.HTTPStatusError as exc:
-        print(
-            f"Error: {exc.response.status_code} - {exc.response.json().get('detail', 'Unknown error')}",
-            file=sys.stderr,
-        )
+        with _make_client(url, token) as client:
+            secret = client.get(context, key)
+    except VaultError as exc:
+        print(f"Error: {exc.status_code} - {exc.detail}", file=sys.stderr)
         return 1
-    except httpx.RequestError as exc:
-        print(f"Error: Failed to connect to vault: {exc}", file=sys.stderr)
-        return 1
+    print(secret.value)
+    return 0
 
 
 def _run_list(url: str, token: str, context: str | None) -> int:
-    """List secrets.
+    """List key names in one context.
 
     Args:
         url: Vault base URL.
         token: Bearer token for authentication.
-        context: Optional context filter.
+        context: Context to list (None for the default context).
 
     Returns:
         Process exit code.
     """
-    params = {"context": context} if context else {}
     try:
-        response = httpx.get(
-            f"{url}/secrets",
-            headers={"Authorization": f"Bearer {token}"},
-            params=params,
-            timeout=10.0,
-        )
-        response.raise_for_status()
-        data = response.json()
-        if data["count"] == 0:
-            print("No secrets found")
-            return 0
+        with _make_client(url, token) as client:
+            listing = client.list(context)
+    except VaultError as exc:
+        print(f"Error: {exc.status_code} - {exc.detail}", file=sys.stderr)
+        return 1
 
-        rows: list[tuple[str, str, str, int]] = []
-        for secret in data["secrets"]:
-            name = f"{secret['context']}/{secret['key']}"
-            label = secret.get("label", "")
-            rows.append((name, label, secret["updated_at"], secret.get("update_count", 0)))
-
-        width = max((len(name) for name, *_ in rows), default=0)
-        for name, label, updated, update_count in rows:
-            label_display = f" - {label}" if label else ""
-            print(f"{name:<{width}}{label_display}")
-            print(f"  └─ updated: {updated} (count: {update_count})")
-
-        print(f"\nTotal: {data['count']} secrets")
+    if listing.count == 0:
+        print(f"No secrets found in context '{listing.context}'")
         return 0
-    except httpx.HTTPStatusError as exc:
-        print(
-            f"Error: {exc.response.status_code} - {exc.response.json().get('detail', 'Unknown error')}",
-            file=sys.stderr,
-        )
-        return 1
-    except httpx.RequestError as exc:
-        print(f"Error: Failed to connect to vault: {exc}", file=sys.stderr)
-        return 1
+
+    for key in listing.keys:
+        print(f"{listing.context}/{key}")
+    print(f"\nTotal: {listing.count} secrets")
+    return 0
 
 
 def _run_gentoken() -> int:
@@ -175,7 +161,7 @@ def _run_gentoken() -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the vault management CLI.
+    """Run the vault CLI.
 
     Args:
         argv: Argument list without the program name; defaults to sys.argv.

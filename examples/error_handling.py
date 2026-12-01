@@ -20,7 +20,7 @@ def safe_get_secret(context: str, key: str) -> str | None:
     """Safely retrieve a secret, returning None if not found.
 
     Args:
-        context: Context containing the secret (empty string for default).
+        context: Context containing the secret (None for the default context).
         key: Secret key to retrieve.
 
     Returns:
@@ -44,7 +44,7 @@ def get_secret_with_retry(context: str, key: str, retries: int = 3) -> str | Non
     """Retrieve a secret with automatic retry on transient network failures.
 
     Args:
-        context: Context containing the secret (empty string for default).
+        context: Context containing the secret (None for the default context).
         key: Secret key to retrieve.
         retries: Number of retry attempts for connection errors.
 
@@ -72,7 +72,7 @@ def get_secret_or_default(context: str, key: str, default: str) -> str:
     """Get a secret or return a default value if not found.
 
     Args:
-        context: Context containing the secret (empty string for default).
+        context: Context containing the secret (None for the default context).
         key: Secret key to retrieve.
         default: Default value to return if secret not found.
 

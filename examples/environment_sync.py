@@ -19,12 +19,14 @@ def load_context_to_env(context: str) -> None:
         token=os.environ["VAULT_TOKEN"],
     )
 
-    secrets = client.list(context)
-    print(f"Loading {len(secrets)} secrets from '{context}' context...")
+    listing = client.list(context)
+    print(f"Loading {listing.count} secrets from '{context}' context...")
 
-    for secret in secrets:
+    for key in listing.keys:
+        # Listings expose keys only; fetch each value explicitly.
+        secret = client.get(context, key)
         # Convert to environment variable name
-        env_var = f"{context.upper()}_{secret.key.upper().replace('-', '_')}"
+        env_var = f"{context.upper()}_{key.upper().replace('-', '_')}"
         os.environ[env_var] = secret.value
         print(f"  Loaded: {env_var}")
 
