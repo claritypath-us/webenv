@@ -6,8 +6,8 @@ import httpx
 import pytest
 
 from test_client import BASE_URL, TOKEN, _handler
-from worker_env import cli
-from worker_env.client import SecretClient
+from webenv import cli
+from webenv.client import SecretClient
 
 
 @pytest.fixture
@@ -30,9 +30,14 @@ def test_get_prints_value(mock_client, capsys):
     assert capsys.readouterr().out.strip() == "ghp_example"
 
 
-def test_get_bare_key_uses_default_context(mock_client, capsys):
-    assert run_cli("get", "shared-key") == 0
+def test_get_shared_value_names_default_context(mock_client, capsys):
+    assert run_cli("get", "default/shared-key") == 0
     assert capsys.readouterr().out.strip() == "shared-value"
+
+
+def test_get_without_context_is_rejected(mock_client):
+    with pytest.raises(SystemExit, match="context/key"):
+        run_cli("get", "shared-key")
 
 
 def test_get_missing_key_exits_1(mock_client, capsys):
@@ -57,10 +62,14 @@ def test_list_prints_keys_and_count(mock_client, capsys):
     assert "ghp_example" not in out
 
 
-def test_list_defaults_to_default_context(mock_client, capsys):
-    assert run_cli("list") == 0
-    out = capsys.readouterr().out
-    assert "default/shared-key" in out
+def test_list_requires_context(mock_client):
+    with pytest.raises(SystemExit):
+        run_cli("list")
+
+
+def test_list_default_context_by_name(mock_client, capsys):
+    assert run_cli("list", "default") == 0
+    assert "default/shared-key" in capsys.readouterr().out
 
 
 def test_list_unknown_context_reports_empty(mock_client, capsys):

@@ -49,19 +49,12 @@ def _load_context(context: str) -> dict[str, dict[str, str]]:
         return {}
 
 
-def _secret(env: object, context: str, key: str) -> dict[str, str] | None:
-    # Worker secrets are useful for bootstrap credentials and small deployments.
-    # CSV/KV-backed values remain context-aware; direct bindings are global.
-    direct = getattr(env, key, None)
-    if isinstance(direct, str) and direct:
-        return {
-            "context": context,
-            "key": key,
-            "value": direct,
-            "label": "",
-            "update_count": "0",
-            "updated_at": "",
-        }
+def _secret(context: str, key: str) -> dict[str, str] | None:
+    """Look up one secret by context + key.
+
+    Worker-level bindings (e.g. ``VAULT_BEARER_TOKEN``) are configuration, never
+    served as secrets: every value comes from its context's CSV.
+    """
     record = _load_context(context).get(key)
     if record and record["value"]:
         return record
@@ -130,7 +123,7 @@ class Default(WorkerEntrypoint):
             )
         if len(segments) != offset + 2:
             return _json({"detail": "Not Found"}, status=404, headers=cors)
-        record = _secret(self.env, context, segments[offset + 1])
+        record = _secret(context, segments[offset + 1])
         if record is None:
             return _json({"detail": "Secret not found"}, status=404, headers=cors)
         return _json(record, headers=cors)

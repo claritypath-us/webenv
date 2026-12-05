@@ -6,7 +6,7 @@ authentication. The vault is read-only: secrets are updated by editing the
 CSV files under worker/secrets/ and redeploying the Worker.
 
 Example:
-    >>> from worker_env import SecretClient
+    >>> from webenv import SecretClient
     >>>
     >>> client = SecretClient(
     ...     base_url="https://webenv.example.workers.dev",
@@ -25,14 +25,14 @@ Example:
 
 from importlib.metadata import PackageNotFoundError, version
 
-from worker_env.client import SecretClient
-from worker_env.errors import AuthenticationError, SecretNotFoundError, VaultError
-from worker_env.models import Secret, SecretList
+from webenv.client import SecretClient
+from webenv.errors import AuthenticationError, SecretNotFoundError, VaultError
+from webenv.models import Secret, SecretList
 
 try:
     __version__ = version("webenv")
 except PackageNotFoundError:
-    __version__ = "0.1.0"
+    __version__ = "0.2.0"
 
 __all__ = [
     "AuthenticationError",

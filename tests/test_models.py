@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from worker_env.models import Secret, SecretList
+from webenv.models import Secret, SecretList
 
 
 def test_secret_model():

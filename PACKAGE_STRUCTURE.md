@@ -3,7 +3,7 @@
 ```text
 worker/index.py          Cloudflare vault Worker
 worker/secrets/          Ignored context CSV files
-src/worker_env/          Backward-compatible Python client and CLI
+src/webenv/          Backward-compatible Python client and CLI
 tests/                   Client and Worker tests
 wrangler.toml            Cloudflare deployment configuration
 ```

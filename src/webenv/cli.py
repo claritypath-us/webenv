@@ -6,9 +6,11 @@ import json
 import os
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
-from worker_env.client import SecretClient
-from worker_env.errors import VaultError
+from webenv.client import SecretClient
+from webenv.errors import VaultError
+from webenv.scaffold import scaffold_worker
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -18,7 +20,7 @@ def _build_parser() -> argparse.ArgumentParser:
         The configured parser with secret retrieval subcommands.
     """
     parser = argparse.ArgumentParser(
-        prog="vault",
+        prog="webenv",
         description="Read secrets from the webenv Cloudflare Worker vault",
     )
     parser.add_argument(
@@ -34,47 +36,51 @@ def _build_parser() -> argparse.ArgumentParser:
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
-    # get <context>/<key> or <key>
+    # get <context>/<key>
     get_cmd = subparsers.add_parser("get", help="Retrieve a secret")
     get_cmd.add_argument(
         "path",
-        help="Secret path (context/key, or just key for the default context)",
+        help="Secret path as context/key (use default/<key> for shared values)",
     )
 
-    # list [context]
+    # list <context>
     list_cmd = subparsers.add_parser("list", help="List key names in a context")
     list_cmd.add_argument(
         "context",
-        nargs="?",
-        help="Context to list (default: 'default')",
+        help="Context to list",
     )
 
     # gentoken
     subparsers.add_parser("gentoken", help="Generate a random bearer token")
 
+    # init-worker <directory> [--name NAME]
+    init_cmd = subparsers.add_parser(
+        "init-worker", help="Scaffold your own vault Worker for Cloudflare"
+    )
+    init_cmd.add_argument("directory", help="Directory to create (must be empty or absent)")
+    init_cmd.add_argument("--name", default="webenv", help="Cloudflare Worker name")
+
     return parser
 
 
-def _parse_path(path: str) -> tuple[str | None, str]:
+def _parse_path(path: str) -> tuple[str, str]:
     """Parse a context/key path.
 
     Args:
-        path: Path in format "context/key" or just "key" (for default context).
+        path: Path in the form "context/key". The context is mandatory.
 
     Returns:
-        Tuple of (context, key). Context is None if only a key is provided.
+        Tuple of (context, key).
 
     Raises:
-        SystemExit: If the path format is invalid.
+        SystemExit: If the context or key is missing.
     """
-    parts = path.split("/", 1)
-    if len(parts) == 1:
-        # Just a key, use default context
-        return None, parts[0]
-    if len(parts) == 2 and parts[0] and parts[1]:
-        # context/key format
-        return parts[0], parts[1]
-    raise SystemExit(f"Invalid path '{path}': expected 'context/key' or 'key'")
+    context, sep, key = path.partition("/")
+    if sep and context and key:
+        return context, key
+    raise SystemExit(
+        f"Invalid path '{path}': expected 'context/key' (use 'default/{path}' for a shared value)"
+    )
 
 
 def _make_client(url: str, token: str) -> SecretClient:
@@ -96,7 +102,7 @@ def _run_get(url: str, token: str, path: str) -> int:
     Args:
         url: Vault base URL.
         token: Bearer token for authentication.
-        path: Secret path (context/key or just key for default).
+        path: Secret path as context/key.
 
     Returns:
         Process exit code.
@@ -112,13 +118,13 @@ def _run_get(url: str, token: str, path: str) -> int:
     return 0
 
 
-def _run_list(url: str, token: str, context: str | None) -> int:
+def _run_list(url: str, token: str, context: str) -> int:
     """List key names in one context.
 
     Args:
         url: Vault base URL.
         token: Bearer token for authentication.
-        context: Context to list (None for the default context).
+        context: Context to list.
 
     Returns:
         Process exit code.
@@ -153,10 +159,32 @@ def _run_gentoken() -> int:
             "Production: npx wrangler secret put VAULT_BEARER_TOKEN",
             'Local dev: echo "VAULT_BEARER_TOKEN=<token>" > .dev.vars',
             "Set VAULT_TOKEN and VAULT_URL in your environment for CLI access",
-            "Store the token securely in ~/docker/stack/.env; never commit it",
+            "Store the token in a secret manager or untracked env file; never commit it",
         ],
     }
     print(json.dumps(payload, indent=2))
+    return 0
+
+
+def _run_init_worker(directory: str, name: str) -> int:
+    """Scaffold an independent vault Worker project.
+
+    Args:
+        directory: Directory to create.
+        name: Cloudflare Worker name.
+
+    Returns:
+        Process exit code.
+
+    """
+    try:
+        written = scaffold_worker(Path(directory), name)
+    except (ValueError, FileExistsError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 1
+    for path in written:
+        print(path)
+    print(f"Next: follow {Path(directory) / 'DEPLOY.md'}")
     return 0
 
 
@@ -173,6 +201,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "gentoken":
         return _run_gentoken()
+    if args.command == "init-worker":
+        return _run_init_worker(args.directory, args.name)
 
     if not args.url:
         print("Error: --url or $VAULT_URL is required", file=sys.stderr)

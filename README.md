@@ -57,10 +57,10 @@ VAULT_TOKEN=<vault bearer token>
 
 ## Python client
 
-The existing `worker_env` import remains available for compatibility:
+The existing `webenv` import remains available for compatibility:
 
 ```python
-from worker_env import SecretClient
+from webenv import SecretClient
 
 with SecretClient(base_url=VAULT_URL, token=VAULT_TOKEN) as client:
     secret = client.get("marga", "KEY_OPENCODE_GO")   # None context = 'default'
@@ -75,7 +75,26 @@ The client speaks the v2 API: contexts are explicit (`None` selects the
 implicit default-context fallback. The CLI mirrors it:
 
 ```bash
-vault get marga/KEY_OPENCODE_GO
-vault get example-key            # from the 'default' context
-vault list marga                 # key names in one context
+webenv get marga/KEY_OPENCODE_GO
+webenv get default/example-key            # from the 'default' context
+webenv list marga                 # key names in one context
+```
+
+## Run your own vault
+
+Anyone can run an independent copy of this vault on their own Cloudflare account:
+
+```bash
+uv tool install "webenv @ git+https://github.com/claritypath-us/webenv@v0.2.0"
+webenv init-worker my-vault --name my-vault
+```
+
+`init-worker` writes a complete Worker project (entrypoint, `wrangler.toml`,
+`package.json`, `.gitignore`, `DEPLOY.md`); follow `my-vault/DEPLOY.md` to
+deploy it. Every secret is context + key, and callers always name the context.
+
+To use the Python client in another project:
+
+```bash
+uv add "webenv @ git+https://github.com/claritypath-us/webenv@v0.2.0"
 ```

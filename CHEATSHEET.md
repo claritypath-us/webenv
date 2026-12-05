@@ -12,9 +12,9 @@ export VAULT_TOKEN="<your-bearer-token>"
 ## CLI Commands
 
 ```bash
-vault get <context>/<key>    # Retrieve secret from a context (prints value)
-vault get <key>              # Retrieve secret from the 'default' context
-vault list [context]         # List key names in a context (default: 'default')
+webenv get default/<context>/<key>    # Retrieve secret from a context (prints value)
+webenv get default/<key>              # Retrieve secret from the 'default' context
+webenv list <context>         # List key names in a context (default: 'default')
 vault gentoken               # Generate new bearer token
 ```
 
@@ -46,8 +46,8 @@ npm run deploy
 
 ### Shell
 ```bash
-GITHUB_TOKEN=$(vault get homelab/github-token)
-DB_URL=$(vault get homelab/postgres-url)
+GITHUB_TOKEN=$(webenv get homelab/github-token)
+DB_URL=$(webenv get homelab/postgres-url)
 ```
 
 ### Python
@@ -84,7 +84,7 @@ response = httpx.get(
 secret_value = response.json()["value"]
 
 # Client library
-from worker_env import SecretClient
+from webenv import SecretClient
 
 with SecretClient(
     base_url=os.environ["VAULT_URL"],
@@ -97,7 +97,7 @@ with SecretClient(
 ### TypeScript/Node.js
 ```typescript
 // CLI approach
-const secret = await $`vault get homelab/api-key`.text();
+const secret = await $`webenv get homelab/api-key`.text();
 
 // Direct HTTP (faster)
 const response = await fetch(
@@ -146,7 +146,7 @@ npm run deploy       # bundles Worker + worker/secrets/ CSVs
 ## Troubleshooting
 
 ```bash
-vault list                    # Test connectivity (lists 'default' keys)
+webenv list default                    # Test connectivity (lists 'default' keys)
 echo $VAULT_URL $VAULT_TOKEN  # Verify env vars set
-vault list homelab            # Check context exists and has secrets
+webenv list homelab            # Check context exists and has secrets
 ```

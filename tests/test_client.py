@@ -3,8 +3,8 @@
 import httpx
 import pytest
 
-from worker_env.client import SecretClient
-from worker_env.errors import AuthenticationError, SecretNotFoundError, VaultError
+from webenv.client import SecretClient
+from webenv.errors import AuthenticationError, SecretNotFoundError, VaultError
 
 BASE_URL = "https://webenv.test.workers.dev"
 TOKEN = "test-token"
@@ -66,9 +66,14 @@ def test_get_named_context():
     assert secret.update_count == 2
 
 
-def test_get_none_context_uses_explicit_default():
+def test_get_none_context_is_rejected():
+    with _client() as client, pytest.raises(ValueError, match="context is required"):
+        client.get(None, "shared-key")  # type: ignore[arg-type]
+
+
+def test_get_default_context_by_name():
     with _client() as client:
-        secret = client.get(None, "shared-key")
+        secret = client.get("default", "shared-key")
     assert secret.context == "default"
     assert secret.value == "shared-value"
 
@@ -104,9 +109,17 @@ def test_list_returns_keys_only():
     assert listing.count == 1
 
 
+@pytest.mark.parametrize("context", ["", "   "])
+def test_context_is_required(context):
+    with _client() as client, pytest.raises(ValueError, match="context is required"):
+        client.get(context, "shared-key")
+    with _client() as client, pytest.raises(ValueError, match="context is required"):
+        client.list(context)
+
+
 def test_list_default_context():
     with _client() as client:
-        listing = client.list()
+        listing = client.list("default")
     assert listing.context == "default"
     assert listing.keys == ["shared-key"]
 
@@ -156,5 +169,5 @@ def test_legacy_list_route_is_gone():
 
     with SecretClient(base_url=BASE_URL, token=TOKEN, transport=httpx.MockTransport(spy)) as client:
         client.list("homelab")
-        client.get(None, "shared-key")
+        client.get("default", "shared-key")
     assert seen == ["/v1/secrets/homelab", "/v1/secrets/default/shared-key"]

@@ -21,7 +21,7 @@ serve secrets programmatically. No KV, no database, no writes.
   CSVs MUST live here, not at the repo root.
   - `secrets.csv` (default context)
   - `{context}.secrets.csv` (named contexts: homelab, finance, commerce, etc.)
-- `src/worker_env/` — Python client library and CLI:
+- `src/webenv/` — Python client library and CLI:
   - `client.py` — HTTP client for programmatic access
   - `cli.py` — Command-line tool for querying secrets
   - `models.py` — Pydantic models (Secret, SecretList, SecretValue)

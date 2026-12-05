@@ -1,25 +1,46 @@
 """HTTP client for the read-only webenv vault (v2 API).
 
 The v2 API requires an explicit context on every request. Listings return key
-names only; values are fetched one key at a time. There is no implicit
-default-context fallback on the server — passing ``None`` as the context here
-simply selects the explicit ``default`` context (``secrets.csv``).
+names only; values are fetched one key at a time. Every secret is addressed
+as context + key, so the same key name can hold different values in different
+contexts. Callers always name the context; there is no implicit default and no
+fallback between contexts (shared values live in the context named ``default``).
 """
 
 from typing import Self
 
 import httpx
 
-from worker_env.errors import AuthenticationError, SecretNotFoundError, VaultError
-from worker_env.models import Secret, SecretList
+from webenv.errors import AuthenticationError, SecretNotFoundError, VaultError
+from webenv.models import Secret, SecretList
 
 # HTTP status codes
 HTTP_UNAUTHORIZED = 401
 HTTP_NOT_FOUND = 404
 
-# v2 API route prefix and the explicit default context name
+# v2 API route prefix
 API_PREFIX = "/v1/secrets"
-DEFAULT_CONTEXT = "default"
+
+
+def _require_context(context: str) -> str:
+    """Validate that a context was supplied.
+
+    Args:
+        context: Context name given by the caller.
+
+    Returns:
+        The context with surrounding whitespace removed.
+
+    Raises:
+        ValueError: If the context is missing or blank. Every secret is
+            addressed as context + key; use ``"default"`` for shared values.
+    """
+    if not isinstance(context, str) or not context.strip():
+        raise ValueError(
+            "A context is required: every secret is addressed as context + key "
+            "(use 'default' for shared values)."
+        )
+    return context.strip()
 
 
 class SecretClient:
@@ -134,23 +155,23 @@ class SecretClient:
             pass
         return f"HTTP {response.status_code}"
 
-    def get(self, context: str | None, key: str) -> Secret:
+    def get(self, context: str, key: str) -> Secret:
         """Retrieve one secret by explicit context and key.
 
         Args:
-            context: Context containing the secret. ``None`` selects the
-                explicit ``default`` context (``secrets.csv``).
+            context: Context containing the secret (required). Use
+                ``"default"`` for values shared across apps.
             key: Secret key to retrieve.
 
         Returns:
             The secret with its metadata.
 
         Note:
-            The v2 vault has no default-context fallback: a 404 means the key
-            is absent from the requested context. Query the ``default``
-            context separately if a shared value might live there.
+            There is no fallback between contexts: a 404 means the key is
+            absent from the requested context.
 
         Raises:
+            ValueError: If no context is given.
             SecretNotFoundError: If the key does not exist in the context.
             AuthenticationError: If the bearer token is invalid.
             VaultError: If the vault returns any other error.
@@ -158,10 +179,10 @@ class SecretClient:
         Example:
             >>> secret = client.get("homelab", "github-token")
             >>> print(secret.value)
-            >>> # Get from the default context
-            >>> secret = client.get(None, "example-key")
+            >>> # Shared values live in the context named "default"
+            >>> secret = client.get("default", "example-key")
         """
-        resolved = context or DEFAULT_CONTEXT
+        resolved = _require_context(context)
         path = f"{API_PREFIX}/{resolved}/{key}"
         try:
             response = self._get(path)
@@ -171,18 +192,18 @@ class SecretClient:
             raise
         return Secret.model_validate(response.json())
 
-    def list(self, context: str | None = None) -> SecretList:
+    def list(self, context: str) -> SecretList:
         """List key names in one context (values are never listed).
 
         Args:
-            context: Context to list. ``None`` selects the explicit
-                ``default`` context (``secrets.csv``).
+            context: Context to list (required).
 
         Returns:
             Listing envelope with the context, sorted key names, and count.
             An unknown context yields an empty listing, not an error.
 
         Raises:
+            ValueError: If no context is given.
             AuthenticationError: If the bearer token is invalid.
             VaultError: If the vault returns any other error.
 
@@ -190,6 +211,6 @@ class SecretClient:
             >>> listing = client.list("homelab")
             >>> print(listing.keys, listing.count)
         """
-        resolved = context or DEFAULT_CONTEXT
+        resolved = _require_context(context)
         response = self._get(f"{API_PREFIX}/{resolved}")
         return SecretList.model_validate(response.json())

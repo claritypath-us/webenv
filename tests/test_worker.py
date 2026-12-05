@@ -140,13 +140,15 @@ def test_context_allowlist_is_enforced(worker: types.ModuleType) -> None:
     assert response.status == 403
 
 
-def test_worker_secret_is_supported(worker: types.ModuleType) -> None:
-    response = _call(
-        worker,
-        FakeRequest(
-            "https://vault/v1/secrets/marga/KEY_OPENCODE_GO",
-            headers={"Authorization": f"Bearer {TOKEN}"},
-        ),
-        KEY_OPENCODE_GO="binding-secret",
-    )
-    assert response.json()["value"] == "binding-secret"
+def test_worker_bindings_are_not_served_as_secrets(worker: types.ModuleType) -> None:
+    """Secrets are context + key only; a Worker binding never answers a lookup."""
+    for key in ("ONLY_A_BINDING", "VAULT_BEARER_TOKEN"):
+        response = _call(
+            worker,
+            FakeRequest(
+                f"https://vault/v1/secrets/marga/{key}",
+                headers={"Authorization": f"Bearer {TOKEN}"},
+            ),
+            ONLY_A_BINDING="binding-secret",
+        )
+        assert response.status == 404
